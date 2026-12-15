@@ -1,181 +1,225 @@
-// Draws the milestone strip chart in the hero from the <ol class="milestones"> list.
-// The trace is a fake magnetometer reading: small noise, a jolt at each milestone,
-// and a geomagnetic-storm signature (sudden commencement, main phase, recovery)
-// for milestones marked data-kind="storm".
-(() => {
-  const paper = document.querySelector(".strip-paper");
-  const list = paper && paper.querySelector(".milestones");
-  if (!list) return;
+// Two drawings, both sized to their container and redrawn on resize:
+// 1. The hero flow: checkout attempts pass a risk check and are let through,
+//    challenged (OTP or passkey) or declined. Illustrative proportions only.
+// 2. The research chart: an illustrative geomagnetic storm (Dst index) with a
+//    forecast and its uncertainty band, drawn once when it scrolls into view.
+{
+  const NS = "http://www.w3.org/2000/svg";
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  const SVG = "http://www.w3.org/2000/svg";
-  const W = 1200, H = 250;
-  const PAD_L = 28, PAD_R = 64;
-  const BASE = 132;               // resting pen position
-  const ABOVE = { when: 42, label: 59, lead: 67 };
-  const BELOW = { lead: 190, when: 208, label: 225 };
-
-  const now = new Date();
-  const monthIndex = (y, m) => y * 12 + (m - 1);
-  const parse = (s) => {
-    if (s === "now") return monthIndex(now.getFullYear(), now.getMonth() + 1);
-    const [y, m] = s.split("-").map(Number);
-    return monthIndex(y, m || 1);
-  };
-
-  const items = [...list.querySelectorAll("li")].map((li, i) => ({
-    t: parse(li.dataset.date),
-    kind: li.dataset.kind || "tick",
-    pos: li.dataset.pos || (i % 2 === 0 ? "above" : "below"),
-    when: li.querySelector(".m-when")?.textContent.trim() ?? "",
-    label: li.querySelector(".m-label")?.textContent.trim() ?? li.textContent.trim(),
-  }));
-  if (!items.length) return;
-
-  const startYear = Math.floor(Math.min(...items.map((d) => d.t)) / 12);
-  const t0 = monthIndex(startYear, 1);
-  const tNow = parse("now");
-  const tPen = Math.max(tNow, ...items.map((d) => d.t)); // where the pen sits today
-  const t1 = tPen + 2;
-  const xOf = (t) => PAD_L + ((t - t0) / (t1 - t0)) * (W - PAD_L - PAD_R);
-  const monthW = xOf(t0 + 1) - xOf(t0);
-  items.forEach((d) => (d.x = xOf(d.t)));
-  const xEnd = xOf(tPen);
-
-  // ----- trace -----
-  const noise = (x) =>
-    2.1 * Math.sin(x * 0.021 + 1.3) +
-    1.3 * Math.sin(x * 0.057 + 0.4) +
-    0.9 * Math.sin(x * 0.131 + 2.2) +
-    0.6 * Math.sin(x * 0.307 + 0.9) +
-    0.35 * Math.sin(x * 0.83 + 1.7);
-
-  const tick = (dx) => {
-    if (dx < -6 || dx > 70) return 0;
-    const t = dx + 6;
-    return -16 * Math.exp(-Math.max(dx, 0) / 9) * Math.sin(t * 0.5);
-  };
-
-  const storm = (dx) => {
-    if (dx < -12) return 0;
-    const sc = -7 * Math.exp(-(((dx - 2) / 4) ** 2));                     // sudden commencement
-    const main = dx > 6 ? 48 * (1 - Math.exp(-(dx - 6) / 6)) * Math.exp(-(dx - 6) / 75) : 0;
-    return sc + main;                                                       // main phase + recovery
-  };
-
-  // A milestone dated "now" is where the pen currently sits, so it gets no jolt.
-  const yAt = (x) => {
-    let y = BASE + noise(x);
-    for (const m of items) {
-      if (m.t >= tNow && m.t === tPen) continue;
-      y += m.kind === "storm" ? storm(x - m.x) : tick(x - m.x);
-    }
-    return y;
-  };
-
-  const pts = [];
-  for (let x = PAD_L; x < xEnd; x += 2.5) pts.push([x, yAt(x)]);
-  pts.push([xEnd, yAt(xEnd)]);
-  const d = pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join("");
-
-  // ----- build svg -----
-  const el = (name, attrs = {}, parent) => {
-    const n = document.createElementNS(SVG, name);
-    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+  const el = (name, attrs, parent) => {
+    const n = document.createElementNS(NS, name);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
     if (parent) parent.appendChild(n);
     return n;
   };
-
-  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, "aria-hidden": "true", focusable: "false" });
-
-  // grid: one column per month, square cells, a heavier line each January
-  const grid = el("g", {}, svg);
-  for (let t = t0; t <= t1; t++) {
-    const x = xOf(t).toFixed(1);
-    el("line", { x1: x, x2: x, y1: 0, y2: H, class: (t - t0) % 12 === 0 ? "g-major" : "g-minor" }, grid);
-  }
-  for (let y = BASE % monthW; y < H; y += monthW) {
-    el("line", { x1: 0, x2: W, y1: y.toFixed(1), y2: y.toFixed(1), class: "g-minor" }, grid);
-  }
-  for (let yr = startYear; monthIndex(yr, 1) <= t1; yr++) {
-    if (monthIndex(yr, 1) > t1 - 3) break; // skip a year that has barely started on the chart
-    const x = xOf(monthIndex(yr, 1));
-    el("text", { x: (x + 6).toFixed(1), y: 20, class: "g-year" }, grid).textContent = yr;
-  }
-
-  // milestones
-  const marks = items.map((m) => {
-    const g = el("g", { class: "ms" }, svg);
-    const ty = yAt(m.x);
-    const side = m.pos === "below" ? BELOW : ABOVE;
-    const edgeL = m.x - PAD_L < 110, edgeR = W - m.x < 130;
-    const anchor = edgeL ? "start" : edgeR ? "end" : "middle";
-    const tx = edgeL ? m.x - 6 : edgeR ? m.x + 6 : m.x;
-
-    if (m.pos === "below") el("line", { x1: m.x, x2: m.x, y1: (ty + 7).toFixed(1), y2: side.lead, class: "ms-lead" }, g);
-    else el("line", { x1: m.x, x2: m.x, y1: side.lead, y2: (ty - 7).toFixed(1), class: "ms-lead" }, g);
-    el("circle", { cx: m.x.toFixed(1), cy: ty.toFixed(1), r: 3.5, class: "ms-dot" }, g);
-    el("text", { x: tx.toFixed(1), y: side.when, "text-anchor": anchor, class: "ms-when" }, g).textContent = m.when;
-    el("text", { x: tx.toFixed(1), y: side.label, "text-anchor": anchor, class: "ms-label" }, g).textContent = m.label;
-    return { g, x: m.x };
-  });
-
-  // trace on top of the milestone leaders, revealed left to right through a clip
-  const defs = el("defs", {}, svg);
-  const clip = el("clipPath", { id: "reveal" }, defs);
-  const clipRect = el("rect", { x: 0, y: 0, width: W, height: H }, clip);
-  el("path", { d, class: "trace", "clip-path": "url(#reveal)" }, svg);
-  const tip = el("circle", { r: 4, class: "pen-tip", cx: xEnd.toFixed(1), cy: yAt(xEnd).toFixed(1) }, svg);
-  // keep milestone dots above the trace
-  marks.forEach((m) => svg.appendChild(m.g));
-  svg.appendChild(tip);
-
-  paper.prepend(svg);
-  list.classList.add("sr-only");
-
-  // Let keyboard users scroll the chart when it overflows on narrow screens.
-  const syncScrollable = () => {
-    const scrollable = paper.scrollWidth > paper.clientWidth + 1;
-    if (scrollable) { paper.tabIndex = 0; paper.setAttribute("aria-label", "Milestone chart, scrolls sideways"); }
-    else { paper.removeAttribute("tabindex"); paper.removeAttribute("aria-label"); }
-  };
-  syncScrollable();
-  window.addEventListener("resize", syncScrollable);
-
-  // On narrow screens the chart scrolls sideways. Keep the pen in view while it
-  // draws, and stop following as soon as the visitor touches the chart.
-  let follow = true;
-  ["pointerdown", "wheel", "touchstart", "keydown"].forEach((ev) =>
-    paper.addEventListener(ev, () => (follow = false), { passive: true, once: true })
-  );
-  const keepInView = (x) => {
-    if (!follow || paper.scrollWidth <= paper.clientWidth + 1) return;
-    const px = x * (svg.getBoundingClientRect().width / W);
-    paper.scrollLeft = Math.max(0, px - paper.clientWidth * 0.65);
+  const text = (parent, x, y, str, attrs = {}) => {
+    const t = el("text", { x, y, ...attrs }, parent);
+    t.textContent = str;
+    return t;
   };
 
-  // ----- one-time draw -----
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (reduce) {
-    marks.forEach((m) => m.g.classList.add("on"));
-    keepInView(xEnd);
-    return;
+  // ---------- 1. Hero flow ----------
+  const flowSvg = document.querySelector(".flow svg");
+  if (flowSvg) {
+    let lanes = null;   // { fr, ch, de } path elements, plus key distances
+    let dotsLayer = null;
+    let dots = [];
+    let running = false, visible = true, last = 0, spawnClock = 0, rafId = 0;
+
+    const draw = () => {
+      const W = flowSvg.clientWidth, H = flowSvg.clientHeight;
+      if (!W || !H) return;
+      flowSvg.replaceChildren();
+      flowSvg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+
+      const narrow = W < 620;
+      const yMid = H * 0.52, yTop = H * 0.16, yBot = H * 0.86;
+      const xIn = 6, xRisk = W * (narrow ? 0.3 : 0.27), xGate = W * 0.62, xOut = W - 6;
+      const xDecl = W * (narrow ? 0.66 : 0.6);
+      const r = Math.min(70, W * 0.07);
+
+      const g = el("g", {}, flowSvg);
+      const fr = el("path", { class: "lane", d:
+        `M${xIn} ${yMid}L${xRisk} ${yMid}C${xRisk + r} ${yMid} ${xRisk + r} ${yTop} ${xRisk + 2 * r} ${yTop}` +
+        `L${xOut - 2 * r} ${yTop}C${xOut - r} ${yTop} ${xOut - r} ${yMid} ${xOut} ${yMid}` }, g);
+      const ch = el("path", { class: "lane", d: `M${xIn} ${yMid}L${xOut} ${yMid}` }, g);
+      const de = el("path", { class: "lane", d:
+        `M${xIn} ${yMid}L${xRisk} ${yMid}C${xRisk + r} ${yMid} ${xRisk + r} ${yBot} ${xRisk + 2 * r} ${yBot}L${xDecl} ${yBot}` }, g);
+
+      dotsLayer = el("g", {}, flowSvg);
+
+      const nodes = el("g", {}, flowSvg);
+      el("circle", { class: "node", cx: xIn, cy: yMid, r: 5 }, nodes);
+      el("circle", { class: "node", cx: xRisk, cy: yMid, r: 6 }, nodes);
+      el("rect", { class: "gate", x: xGate - 6, y: yMid - 6, width: 12, height: 12, rx: 3 }, nodes);
+      el("circle", { class: "node", cx: xOut, cy: yMid, r: 6 }, nodes);
+      el("circle", { class: "stop", cx: xDecl, cy: yBot, r: 5 }, nodes);
+
+      text(nodes, xIn, narrow ? yMid + 28 : yMid - 18, "Checkout");
+      text(nodes, xRisk - 12, yMid - 14, "Risk check", { "text-anchor": "end" });
+      if (!narrow) text(nodes, xRisk - 12, yMid + 24, "ML fraud signals", { "text-anchor": "end", class: "sub" });
+      text(nodes, (xRisk + xOut) / 2 + r * 0.2, yTop - 14, "Frictionless", { "text-anchor": "middle" });
+      text(nodes, xGate, yMid - 18, "Challenge", { "text-anchor": "middle" });
+      text(nodes, xGate, yMid + 28, "OTP or passkey", { "text-anchor": "middle", class: "sub" });
+      text(nodes, xOut, yMid + 28, "Approved", { "text-anchor": "end" });
+      text(nodes, xDecl + 14, yBot + 4, "Declined");
+
+      lanes = {
+        fr: { path: fr, len: fr.getTotalLength() },
+        ch: { path: ch, len: ch.getTotalLength(), gateAt: xGate - xIn },
+        de: { path: de, len: de.getTotalLength() },
+        riskAt: xRisk - xIn,
+        speed: Math.max(90, W / 5.5),
+      };
+      dots = [];
+
+      if (reduce) {
+        // A still frame: a few dots placed along each lane.
+        const place = (lane, cls, fracs) => fracs.forEach((f) => {
+          const p = lanes[lane].path.getPointAtLength(lanes[lane].len * f);
+          el("circle", { class: `dot ${f * lanes[lane].len > lanes.riskAt ? cls : ""}`, cx: p.x, cy: p.y, r: 3 }, dotsLayer);
+        });
+        place("fr", "", [0.08, 0.2, 0.42, 0.55, 0.7, 0.86]);
+        place("ch", "ch", [0.5, 0.61, 0.8]);
+        place("de", "de", [0.83]);
+      }
+    };
+
+    const pickLane = () => {
+      const u = Math.random();
+      return u < 0.78 ? "fr" : u < 0.95 ? "ch" : "de";
+    };
+
+    const step = (ts) => {
+      rafId = 0;
+      if (!running) return;
+      const dt = Math.min(0.05, (ts - (last || ts)) / 1000);
+      last = ts;
+
+      spawnClock -= dt;
+      if (spawnClock <= 0 && dots.length < 40) {
+        spawnClock = 0.22 + Math.random() * 0.25;
+        const lane = pickLane();
+        dots.push({ lane, s: 0, hold: lane === "ch" ? 0.7 : 0, node: el("circle", { class: "dot", r: 3 }, dotsLayer) });
+      }
+
+      for (const d of dots) {
+        const L = lanes[d.lane];
+        if (d.lane === "ch" && d.s >= L.gateAt && d.hold > 0) d.hold -= dt;
+        else d.s += lanes.speed * dt;
+        const p = L.path.getPointAtLength(Math.min(d.s, L.len));
+        d.node.setAttribute("cx", p.x.toFixed(1));
+        d.node.setAttribute("cy", p.y.toFixed(1));
+        if (d.s > lanes.riskAt && !d.colored) {
+          d.colored = true;
+          if (d.lane !== "fr") d.node.classList.add(d.lane);
+        }
+        if (d.lane === "de") {
+          const left = L.len - d.s;
+          if (left < 40) d.node.setAttribute("opacity", Math.max(0, left / 40).toFixed(2));
+        }
+      }
+      dots = dots.filter((d) => {
+        if (d.s >= lanes[d.lane].len) { d.node.remove(); return false; }
+        return true;
+      });
+
+      rafId = requestAnimationFrame(step);
+    };
+
+    const start = () => {
+      if (reduce || running || !visible || document.hidden) return;
+      running = true; last = 0;
+      rafId = requestAnimationFrame(step);
+    };
+    const stop = () => { running = false; if (rafId) cancelAnimationFrame(rafId); rafId = 0; };
+
+    draw();
+    const flowResize = new ResizeObserver(() => { stop(); draw(); start(); });
+    flowResize.observe(flowSvg);
+    const flowSeen = new IntersectionObserver(([e]) => { visible = e.isIntersecting; visible ? start() : stop(); });
+    flowSeen.observe(flowSvg);
+    document.addEventListener("visibilitychange", () => (document.hidden ? stop() : start()));
   }
 
-  const DURATION = 2800;
-  const ease = (p) => 1 - Math.pow(1 - p, 1.6);
-  let startTime = null;
-  clipRect.setAttribute("width", PAD_L);
+  // ---------- 2. Storm chart ----------
+  const stormSvg = document.querySelector(".storm svg");
+  if (stormSvg) {
+    // Hours 0..72. Quiet day, sudden commencement near 18h, main phase to ~28h, slow recovery.
+    const dst = (t) => {
+      const quiet = -8 + 3 * Math.sin(t * 0.9) + 2 * Math.sin(t * 2.3 + 1);
+      const sc = 22 * Math.exp(-(((t - 18) / 1.6) ** 2));
+      const main = t > 19 ? -190 * (1 - Math.exp(-(t - 19) / 3.2)) * Math.exp(-(t - 19) / 16) : 0;
+      return quiet + sc + main;
+    };
+    const fc = (t) => 0.92 * dst(t - 0.8) + 2;                  // forecast: a little late and shallow
+    const sigma = (t) => 6 + 26 * Math.exp(-(((t - 26) / 8) ** 2)); // widest around the main phase
 
-  const frame = (ts) => {
-    if (startTime === null) startTime = ts;
-    const p = Math.min(1, (ts - startTime) / DURATION);
-    const x = PAD_L + ease(p) * (xEnd - PAD_L);
-    clipRect.setAttribute("width", x.toFixed(1));
-    tip.setAttribute("cx", x.toFixed(1));
-    tip.setAttribute("cy", yAt(x).toFixed(1));
-    marks.forEach((m) => { if (x >= m.x - 1) m.g.classList.add("on"); });
-    keepInView(x);
-    if (p < 1) requestAnimationFrame(frame);
-  };
-  requestAnimationFrame(frame);
-})();
+    let revealed = false, clipRect = null, W = 0;
+
+    const draw = () => {
+      W = stormSvg.clientWidth;
+      const H = stormSvg.clientHeight;
+      if (!W || !H) return;
+      stormSvg.replaceChildren();
+      stormSvg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+
+      const top = 28, bottom = H - 28, left = 36, right = W - 8;
+      const tMax = 72, yMin = -190, yMax = 30;
+      const X = (t) => left + (t / tMax) * (right - left);
+      const Y = (v) => top + ((yMax - v) / (yMax - yMin)) * (bottom - top);
+
+      const grid = el("g", {}, stormSvg);
+      el("line", { class: "zero", x1: left, x2: right, y1: Y(0), y2: Y(0) }, grid);
+      text(grid, left - 8, Y(0) + 4, "0", { class: "tick", "text-anchor": "end" });
+      text(grid, left - 8, Y(-150) + 4, "−150", { class: "tick", "text-anchor": "end" });
+      text(grid, left, top - 12, "Dst index (nT)", { class: "tick" });
+      [0, 24, 48, 72].forEach((h) => text(grid, X(h), H - 6, `${h}h`, { class: "tick", "text-anchor": h === 0 ? "start" : h === 72 ? "end" : "middle" }));
+
+      const ts = [];
+      for (let t = 0; t <= tMax; t += 0.25) ts.push(t);
+      const line = (f) => ts.map((t, i) => `${i ? "L" : "M"}${X(t).toFixed(1)} ${Y(f(t)).toFixed(1)}`).join("");
+      const band =
+        ts.map((t, i) => `${i ? "L" : "M"}${X(t).toFixed(1)} ${Y(fc(t) + sigma(t)).toFixed(1)}`).join("") +
+        ts.slice().reverse().map((t) => `L${X(t).toFixed(1)} ${Y(fc(t) - sigma(t)).toFixed(1)}`).join("") + "Z";
+
+      const defs = el("defs", {}, stormSvg);
+      const clip = el("clipPath", { id: "storm-clip" }, defs);
+      clipRect = el("rect", { x: 0, y: 0, width: revealed || reduce ? W : left, height: H }, clip);
+
+      const plot = el("g", { "clip-path": "url(#storm-clip)" }, stormSvg);
+      el("path", { class: "band", d: band }, plot);
+      el("path", { class: "fc", d: line(fc) }, plot);
+      el("path", { class: "obs", d: line(dst) }, plot);
+
+      // In-place labels sit in the open space beside each series.
+      text(plot, X(1), Y(dst(1)) + 26, "Observed", { class: "lab" });
+      text(plot, X(38), Y(-95), "Forecast with uncertainty band", { class: "lab fcl" });
+      text(stormSvg, right, top - 12, "Illustrative", { class: "note", "text-anchor": "end" });
+    };
+
+    const reveal = () => {
+      if (revealed) return;
+      revealed = true;
+      if (reduce || !clipRect) { clipRect && clipRect.setAttribute("width", W); return; }
+      const t0 = performance.now(), dur = 1600;
+      const from = Number(clipRect.getAttribute("width"));
+      const tick = (now) => {
+        const p = Math.min(1, (now - t0) / dur);
+        const e = 1 - Math.pow(1 - p, 2);
+        clipRect.setAttribute("width", (from + (W - from) * e).toFixed(1));
+        if (p < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    };
+
+    draw();
+    const stormResize = new ResizeObserver(draw);
+    stormResize.observe(stormSvg);
+    const stormSeen = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) { reveal(); stormSeen.disconnect(); }
+    }, { threshold: 0.4 });
+    stormSeen.observe(stormSvg);
+  }
+}

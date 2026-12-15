@@ -4,14 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Shruhrid Banthia, software engineer</title>
-  <meta name="description" content="Shruhrid Banthia is a software engineer on Amazon's Payments Trust team, working on checkout authentication: 3DS, OTP and passkeys.">
+  <meta name="description" content="Shruhrid Banthia is an SDE II at Amazon working on 3DS payment authentication to reduce bad debt from fraudulent payments.">
   <meta name="author" content="Shruhrid Banthia">
-  <meta name="theme-color" content="#f6f8fa">
+  <meta name="theme-color" content="#1f33c9">
   <meta property="og:type" content="website">
+  <meta property="og:url" content="https://shruhridb.github.io/">
   <meta property="og:title" content="Shruhrid Banthia, software engineer">
-  <meta property="og:description" content="Software engineer on Amazon's Payments Trust team, working on checkout authentication.">
+  <meta property="og:description" content="SDE II at Amazon, working on 3DS payment authentication.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="preload" href="fonts/schibsted-grotesk-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/funnel-display.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/funnel-sans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
   <script src="main.js" defer></script>
 </head>
@@ -19,165 +21,133 @@
   <a class="skip" href="#main">Skip to content</a>
 
   <header class="hero">
-    <div class="wrap">
+    <nav class="bar wrap" aria-label="Sections">
+      <a class="mark" href="#top" id="top">Shruhrid Banthia</a>
+      <ul>
+        <li><a href="#work">Work</a></li>
+        <li><a href="#research">Research</a></li>
+        <li><a href="#path">Path</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ul>
+    </nav>
+
+    <div class="hero-text wrap">
       <h1>Shruhrid Banthia</h1>
-      <p class="role">Software engineer at Amazon, working on how shoppers prove it’s really them at checkout.</p>
-      <p class="intro">I’m on the Payments Trust team, where I look after 3DS SDK, the service behind OTP and multi-factor authentication for checkout in Amazon’s EU and India marketplaces. Right now I’m bringing passkeys to high-risk payments in the US. Before Amazon I studied electrical engineering and computer science at IIT Gandhinagar and did research on forecasting geomagnetic storms.</p>
-      <ul class="links">
-        <li><a href="mailto:banthia.shruhrid@gmail.com">banthia.shruhrid@gmail.com</a></li>
+      <p class="lede">SDE II at Amazon, working on 3DS authentication to cut bad debt from fraudulent payments.</p>
+      <p class="hero-note">3DS is live across Amazon’s EU, North America and India marketplaces. Before Amazon, I studied electrical engineering and computer science at IIT Gandhinagar and published research on forecasting geomagnetic storms.</p>
+      <ul class="hero-links">
+        <li><a href="mailto:banthia.shruhrid@gmail.com">Email</a></li>
         <li><a href="https://www.linkedin.com/in/shruhrid-banthia-b9aa01203/">LinkedIn</a></li>
         <li><a href="https://github.com/shruhridb">GitHub</a></li>
       </ul>
     </div>
 
-    <figure class="strip" aria-labelledby="strip-caption">
-      <div class="strip-paper">
-        <!-- main.js draws the trace from this list. Add a milestone by adding an <li>:
-             data-date is YYYY-MM (or "now"); the pen always runs on to the current month; data-kind="storm" draws a geomagnetic-storm dip;
-             data-pos="above" or "below" picks the label side (otherwise they alternate). -->
-        <ol class="milestones">
-          <li data-date="2020-08"><span class="m-when">Aug 2020</span> <span class="m-label">Started at IIT Gandhinagar</span></li>
-          <li data-date="2022-05"><span class="m-when">May 2022</span> <span class="m-label">AI engineering intern, Deloitte</span></li>
-          <li data-date="2023-05"><span class="m-when">May 2023</span> <span class="m-label">SDE intern, Amazon</span></li>
-          <li data-date="2024-07"><span class="m-when">Jul 2024</span> <span class="m-label">Graduated, joined Amazon Payments Trust</span></li>
-          <li data-date="2025-07" data-kind="storm"><span class="m-when">2025</span> <span class="m-label">Storm-forecasting paper at IEEE SPACE</span></li>
-          <li data-date="2026-10"><span class="m-when">Oct 2026</span> <span class="m-label">Promoted to SDE II</span></li>
-        </ol>
-      </div>
-      <figcaption id="strip-caption">Milestones since 2020. The dip in 2025 is the shape a geomagnetic storm leaves on a magnetometer, which is what my paper forecasts.</figcaption>
-    </figure>
+    <!-- Checkout attempts flowing through a risk check. Drawn by main.js. -->
+    <div class="flow wrap" role="img" aria-label="Diagram: checkout attempts pass a risk check. Most go through without friction, some are challenged with an OTP or passkey before approval, and a few are declined.">
+      <svg aria-hidden="true" focusable="false"></svg>
+    </div>
   </header>
 
   <main id="main">
-    <section class="block" aria-labelledby="work-h">
-      <h2 id="work-h">Work</h2>
-      <div class="entries">
-        <article class="entry">
-          <div class="entry-head">
-            <h3>Software Development Engineer II, Amazon</h3>
-            <p class="when">Oct 2026 – present</p>
-          </div>
-          <div class="entry-head prev">
-            <p>Software Development Engineer I</p>
-            <p class="when">Jul 2024 – Oct 2026</p>
-          </div>
-          <p class="sub">Payments Trust team, Payments Acceptance Experience org</p>
-          <ul>
-            <li>Subject-matter expert for 3DS SDK, the stateless tier-1 backend behind native OTP and multi-factor authentication at checkout in the EU and India marketplaces. It handles more than 10 million authentication requests a day, and I’m the point of contact for peak traffic events.</li>
-            <li>Working on Amazon-controlled step-up passkey authentication for high-risk Amazon Payments transactions in the US, expected to bring more than $10M a year in customer-experience and fraud-reduction benefits. I added passkeys to the risk-based logic that reads ML fraud signals and picks which challenge a shopper sees at checkout.</li>
-            <li>Built the multi-region migration of 3DS SDK’s AWS service from DUB to ZAZ/FRA, replicating more than 12 AWS resources and cutting latency by 34%.</li>
-            <li>Built dynamic configuration for 3DS partner plugins on AmazonConfigStore, so a rollout now takes 5 minutes instead of 2–3 days.</li>
-          </ul>
+    <section class="work wrap" id="work" aria-labelledby="work-h">
+      <div class="section-head">
+        <h2 id="work-h">What I work on</h2>
+        <p>Payments Trust team, Amazon. SDE II since October 2026, SDE I from July 2024.</p>
+      </div>
+      <div class="impact">
+        <article>
+          <p class="fig">10M+ a day</p>
+          <p>Authentication requests through 3DS SDK, the stateless tier-1 service behind native OTP and multi-factor checks at checkout. I’m its subject-matter expert and the point of contact for peak traffic events.</p>
         </article>
-
-        <article class="entry">
-          <div class="entry-head">
-            <h3>Software Development Engineer Intern, Amazon</h3>
-            <p class="when">May – Jul 2023</p>
-          </div>
-          <ul>
-            <li>Implemented an AWS AppConfig retriever and consolidated three configurations into one, reducing latency for high-severity events.</li>
-            <li>Took the change to 100% of production after unit, integration and beta validation.</li>
-          </ul>
-          <p class="more"><a href="https://drive.google.com/file/d/1bx5fPxfF2OHLF2ZIGX30E_B0SLIRxJga/view?usp=sharing">Internship certificate</a></p>
+        <article>
+          <p class="fig">$10M+ a year</p>
+          <p>Expected from step-up passkey authentication for high-risk Amazon Payments transactions in the US. I added passkeys to the risk-based logic that reads ML fraud signals and picks the challenge a shopper sees.</p>
         </article>
-
-        <article class="entry">
-          <div class="entry-head">
-            <h3>AI Engineering Intern, Deloitte USI</h3>
-            <p class="when">May – Jul 2022</p>
-          </div>
-          <p class="sub">AI Centre of Excellence, Hyderabad</p>
-          <ul>
-            <li>Automated the generation of ML model cards.</li>
-            <li>Standardized how new sections are added to a model card, including EDA, performance metrics and learning approach, and built performance metrics and four bias metrics into the toolkit from scratch.</li>
-          </ul>
-          <p class="more"><a href="https://drive.google.com/file/d/1sSriJyGITvJTo8xhVVhEt6FvdhNBhwzM/view?usp=drive_link">Internship certificate</a></p>
+        <article>
+          <p class="fig">34% lower latency</p>
+          <p>After a multi-region migration of the service from DUB to ZAZ/FRA, replicating more than 12 AWS resources.</p>
+        </article>
+        <article>
+          <p class="fig">5 minutes</p>
+          <p>To roll out a config change for a 3DS partner plugin, down from 2–3 days, using dynamic configuration on AmazonConfigStore.</p>
         </article>
       </div>
     </section>
 
-    <section class="block" aria-labelledby="research-h">
-      <h2 id="research-h">Research</h2>
-      <div class="entries">
-        <article class="entry">
-          <div class="entry-head">
-            <h3>Forecasting anomalous geomagnetic storms</h3>
-            <p class="when">2025</p>
-          </div>
-          <p class="sub">IEEE Space, Aerospace and Defence Conference (SPACE) 2025</p>
-          <p>A multitask, transformer-based network that forecasts geomagnetic storms along with uncertainty bounds. Advised by Dr. S. B. Chakrabarty (IIT Gandhinagar) and Dr. D. Chakrabarty (PRL, ISRO).</p>
-          <p class="more"><a href="https://ieeexplore.ieee.org/document/11171320">Paper on IEEE Xplore</a></p>
-        </article>
+    <section class="research" id="research" aria-labelledby="research-h">
+      <div class="wrap research-grid">
+        <div class="research-text">
+          <h2 id="research-h">Forecasting geomagnetic storms</h2>
+          <p>A multitask, transformer-based network that forecasts geomagnetic storms along with uncertainty bounds. Published at the 2025 IEEE Space, Aerospace and Defence Conference.</p>
+          <p class="quiet">Advised by Dr. S. B. Chakrabarty (IIT Gandhinagar) and Dr. D. Chakrabarty (PRL, ISRO).</p>
+          <p class="go"><a href="https://ieeexplore.ieee.org/document/11171320">Read the paper on IEEE Xplore</a></p>
+        </div>
+        <figure class="storm" aria-label="Illustration of a storm forecast: the Dst index drops sharply during a storm and recovers slowly; the forecast follows it inside a shaded uncertainty band.">
+          <svg aria-hidden="true" focusable="false"></svg>
+        </figure>
       </div>
     </section>
 
-    <section class="block" aria-labelledby="projects-h">
-      <h2 id="projects-h">Projects</h2>
-      <div class="entries">
-        <article class="entry">
-          <div class="entry-head">
-            <h3>Placement management system</h3>
-            <p class="when stack">Flask, MySQL, JavaScript</p>
-          </div>
-          <p>A campus placement app with separate views for students, employees and recruiters. I designed the ER model and relational schema, populated the database within its constraints, used indexing to keep queries fast, built the backend, and tested it against SQL injection and DoS attacks.</p>
-          <p class="more"><a href="https://github.com/sbthycode/placement_system">Code on GitHub</a></p>
-        </article>
-
-        <article class="entry">
-          <div class="entry-head">
-            <h3>HackRush ’22, winner of the ML track</h3>
-            <p class="when stack">Python, scikit-learn</p>
-          </div>
-          <p>Predicting future course enrolment at a university from historical data on the course, the year and the instructor. Won the ML problem statement at IIT Gandhinagar’s flagship hackathon.</p>
-          <p class="more"><a href="https://github.com/sbthycode/Hackrush-22/">Code on GitHub</a></p>
-        </article>
-
-        <article class="entry">
-          <div class="entry-head">
-            <h3>HYROX progress tracker</h3>
-            <p class="when stack">React, Vite, Chart.js</p>
-          </div>
-          <p>A small app for logging HYROX training sessions and charting time and pace for each station over time.</p>
-          <p class="more"><a href="https://github.com/shruhridb/hyrox-tracker">Code on GitHub</a></p>
-        </article>
-      </div>
+    <section class="path wrap" id="path" aria-labelledby="path-h">
+      <h2 id="path-h">Path</h2>
+      <ol class="steps">
+        <li>
+          <span class="yr">2020</span>
+          <strong>IIT Gandhinagar</strong>
+          <span>B.Tech in Electrical Engineering, Computer Science and Engineering. CPI 8.75, Dean’s List in four semesters.</span>
+        </li>
+        <li>
+          <span class="yr">2022</span>
+          <strong>Deloitte USI, AI intern</strong>
+          <span>Automated ML model cards and built performance and four bias metrics into the toolkit.</span>
+        </li>
+        <li>
+          <span class="yr">2023</span>
+          <strong>Amazon, SDE intern</strong>
+          <span>Built an AWS AppConfig retriever that merged three configs into one, shipped to 100% of production.</span>
+        </li>
+        <li>
+          <span class="yr">2024</span>
+          <strong>Amazon, SDE I</strong>
+          <span>Joined Payments Trust to work on 3DS authentication.</span>
+        </li>
+        <li>
+          <span class="yr">2026</span>
+          <strong>Amazon, SDE II</strong>
+          <span>Passkeys and risk-based challenges for high-risk payments.</span>
+        </li>
+      </ol>
     </section>
 
-    <section class="block" aria-labelledby="recognition-h">
-      <h2 id="recognition-h">Recognition</h2>
-      <ul class="plain">
-        <li>Podium finishes in the Blaze.ai crypto price prediction quant challenge, January and February 2024. <a href="https://github.com/Retrera-Inc/blaze-quant-challenge">Challenge</a></li>
-        <li>Dean’s List for academic excellence, four semesters at IIT Gandhinagar.</li>
-        <li>All India Rank 3472, JEE Advanced 2020.</li>
+    <section class="side wrap" aria-labelledby="side-h">
+      <h2 id="side-h">On the side</h2>
+      <ul class="side-list">
+        <li>
+          <a href="https://github.com/sbthycode/Hackrush-22/">HackRush ’22, ML track winner</a>
+          <span>Predicting university course enrolment from historical course, year and instructor data.</span>
+        </li>
+        <li>
+          <a href="https://github.com/Retrera-Inc/blaze-quant-challenge">Blaze.ai quant challenge</a>
+          <span>Podium finishes for crypto price prediction in January and February 2024.</span>
+        </li>
+        <li>
+          <a href="https://github.com/sbthycode/placement_system">Placement management system</a>
+          <span>Flask and MySQL app with student, employee and recruiter views, tested against SQL injection and DoS.</span>
+        </li>
       </ul>
-    </section>
-
-    <section class="block" aria-labelledby="education-h">
-      <h2 id="education-h">Education</h2>
-      <div class="entries">
-        <article class="entry">
-          <div class="entry-head">
-            <h3>Indian Institute of Technology Gandhinagar</h3>
-            <p class="when">2020 – 2024</p>
-          </div>
-          <p>B.Tech in Electrical Engineering, Computer Science and Engineering. CPI 8.75.</p>
-        </article>
-      </div>
-    </section>
-
-    <section class="block contact" aria-labelledby="contact-h">
-      <h2 id="contact-h">Contact</h2>
-      <div>
-        <p>Email is the quickest way to reach me.</p>
-        <p class="contact-mail"><a href="mailto:banthia.shruhrid@gmail.com">banthia.shruhrid@gmail.com</a></p>
-        <p>I’m also on <a href="https://www.linkedin.com/in/shruhrid-banthia-b9aa01203/">LinkedIn</a>.</p>
-      </div>
     </section>
   </main>
 
-  <footer class="foot">
-    <p>Shruhrid Banthia, 2026</p>
+  <footer class="contact" id="contact">
+    <div class="wrap">
+      <h2>Get in touch</h2>
+      <p class="mail"><a href="mailto:banthia.shruhrid@gmail.com">banthia.shruhrid@gmail.com</a></p>
+      <ul class="hero-links">
+        <li><a href="https://www.linkedin.com/in/shruhrid-banthia-b9aa01203/">LinkedIn</a></li>
+        <li><a href="https://github.com/shruhridb">GitHub</a></li>
+      </ul>
+      <p class="fine">© 2026 Shruhrid Banthia</p>
+    </div>
   </footer>
 </body>
 </html>
