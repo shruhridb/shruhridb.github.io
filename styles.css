@@ -241,6 +241,9 @@ main {
 }
 .when.stack { font-variant-numeric: normal; white-space: normal; }
 
+.entry-head.prev { margin-top: 2px; }
+.entry-head.prev p:first-child { font-weight: 600; }
+
 .sub {
   margin-top: 2px;
   font-size: 1rem;

@@ -33,11 +33,13 @@
 
   const startYear = Math.floor(Math.min(...items.map((d) => d.t)) / 12);
   const t0 = monthIndex(startYear, 1);
-  const t1 = Math.max(...items.map((d) => d.t)) + 2;
+  const tNow = parse("now");
+  const tPen = Math.max(tNow, ...items.map((d) => d.t)); // where the pen sits today
+  const t1 = tPen + 2;
   const xOf = (t) => PAD_L + ((t - t0) / (t1 - t0)) * (W - PAD_L - PAD_R);
   const monthW = xOf(t0 + 1) - xOf(t0);
   items.forEach((d) => (d.x = xOf(d.t)));
-  const xEnd = items[items.length - 1].x;
+  const xEnd = xOf(tPen);
 
   // ----- trace -----
   const noise = (x) =>
@@ -60,12 +62,11 @@
     return sc + main;                                                       // main phase + recovery
   };
 
-  // The last milestone is where the pen currently sits, so it gets no jolt.
-  const last = items[items.length - 1];
+  // A milestone dated "now" is where the pen currently sits, so it gets no jolt.
   const yAt = (x) => {
     let y = BASE + noise(x);
     for (const m of items) {
-      if (m === last) continue;
+      if (m.t >= tNow && m.t === tPen) continue;
       y += m.kind === "storm" ? storm(x - m.x) : tick(x - m.x);
     }
     return y;
